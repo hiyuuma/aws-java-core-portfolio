@@ -1,5 +1,8 @@
 package com.example.core.order;
 
+import com.example.core.audit.AuditLogService;
+import com.example.core.common.BusinessException;
+import com.example.core.common.WorkflowLock;
 import com.example.core.master.CustomerRepository;
 import com.example.core.master.Product;
 import com.example.core.master.ProductRepository;
@@ -17,6 +20,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @Transactional(readOnly = true)
@@ -28,12 +32,18 @@ public class OrderService {
     private final CustomerRepository customerRepository;
     private final ProductRepository productRepository;
 
+    private final AuditLogService auditLogs;
+    private final WorkflowLock workflowLock;
+
     public OrderService(OrderRepository orderRepository,
                         CustomerRepository customerRepository,
-                        ProductRepository productRepository) {
+                        ProductRepository productRepository,
+                        AuditLogService auditLogs, WorkflowLock workflowLock) {
         this.orderRepository = orderRepository;
         this.customerRepository = customerRepository;
         this.productRepository = productRepository;
+        this.auditLogs = auditLogs;
+        this.workflowLock = workflowLock;
     }
 
     public Page<Order> search(LocalDate from, LocalDate to, String status, Pageable pageable) {
@@ -56,8 +66,24 @@ public class OrderService {
 
     @Transactional
     public Order register(OrderForm form) {
+        return register(form, "system");
+    }
+
+    @Transactional
+    public Order register(OrderForm form, String operator) {
+        workflowLock.lockRegistration();
+        String key = form.getIdempotencyKey();
+        if (key != null && !key.isBlank()) {
+            var existing = orderRepository.findByIdempotencyKey(key);
+            if (existing.isPresent()) {
+                return existing.get();
+            }
+        }
+
         Order order = new Order();
-        order.setCustomer(customerRepository.findById(form.getCustomerId()).orElseThrow());
+        order.setIdempotencyKey(key == null || key.isBlank() ? null : key);
+        order.setCustomer(customerRepository.findById(form.getCustomerId())
+                .orElseThrow(() -> new BusinessException("指定された顧客が見つかりません")));
         order.setOrderDate(form.getOrderDate());
         order.setDueDate(form.getDueDate());
         order.setStatus(OrderStatus.DRAFT);
@@ -68,7 +94,8 @@ public class OrderService {
             if (itemForm.isEmpty()) {
                 continue;
             }
-            Product product = productRepository.findById(itemForm.getProductId()).orElseThrow();
+            Product product = productRepository.findById(itemForm.getProductId())
+                    .orElseThrow(() -> new BusinessException("指定された商品が見つかりません"));
             OrderItem item = new OrderItem();
             item.setProduct(product);
             item.setQuantity(itemForm.getQuantity());
@@ -78,7 +105,10 @@ public class OrderService {
             totalAmount = totalAmount.add(item.getAmount());
         }
         order.setTotalAmount(totalAmount);
-        return orderRepository.save(order);
+        Order saved = orderRepository.save(order);
+        auditLogs.record(operator, "ORDER", saved.getId().toString(), "CREATE",
+                saved.getOrderNumber() + " を下書きとして登録");
+        return saved;
     }
 
     private OrderStatus parseStatus(String status) {
@@ -94,6 +124,6 @@ public class OrderService {
 
     private String nextOrderNumber(LocalDate orderDate) {
         long sequence = orderRepository.countByOrderDate(orderDate) + 1;
-        return "SO-" + ORDER_NUMBER_DATE.format(orderDate) + "-" + String.format("%03d", sequence);
+        return "SO-" + ORDER_NUMBER_DATE.format(orderDate) + "-" + String.format(Locale.ROOT, "%03d", sequence);
     }
 }

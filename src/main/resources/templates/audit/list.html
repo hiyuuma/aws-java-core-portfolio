@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>監査ログ | 基幹システム</title>
+</head>
+<body>
+<section>
+    <div class="page-heading">
+        <h1>監査ログ</h1>
+    </div>
+    <div class="table-wrap panel-table">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">操作者</th>
+                <th scope="col">日時</th>
+                <th scope="col">対象</th>
+                <th scope="col">操作</th>
+                <th scope="col">要約</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="log : ${logs}">
+                <td th:text="${log.operator}"></td>
+                <td th:text="${#temporals.format(log.operatedAt, 'yyyy/MM/dd HH:mm:ss')}"></td>
+                <td th:text="${log.targetType + ' / ' + log.targetId}"></td>
+                <td th:text="${log.action}"></td>
+                <td th:text="${log.summary}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(logs)}">
+                <td colspan="5" class="empty-cell">監査ログはありません</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>請求一覧 | 基幹システム</title>
+</head>
+<body>
+<section>
+    <div class="page-heading">
+        <h1>請求一覧</h1>
+    </div>
+    <div class="table-wrap panel-table">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">請求番号</th>
+                <th scope="col">顧客</th>
+                <th scope="col">請求月</th>
+                <th scope="col" class="numeric">金額</th>
+                <th scope="col">PDF 生成状態</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="invoice : ${invoices}">
+                <td th:text="${invoice.invoiceNumber}"></td>
+                <td th:text="${invoice.customer.name}"></td>
+                <td th:text="${invoice.invoiceMonth}"></td>
+                <td class="numeric" th:text="${#numbers.formatDecimal(invoice.totalAmount, 1, 'COMMA', 2, 'POINT').concat(' 円')}"></td>
+                <td th:text="${invoice.pdfStatus == 'PENDING' ? '生成待ち' : invoice.pdfStatus}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(invoices)}">
+                <td colspan="5" class="empty-cell">請求はありません</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+</body>
+</html>

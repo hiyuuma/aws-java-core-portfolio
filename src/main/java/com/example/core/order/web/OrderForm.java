@@ -2,6 +2,7 @@ package com.example.core.order.web;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
@@ -20,6 +21,9 @@ public class OrderForm {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate dueDate;
 
+    @Size(max = 64, message = "受注登録トークンが正しくありません")
+    private String idempotencyKey;
+
     @Valid
     private List<OrderItemForm> items = new ArrayList<>();
 
@@ -27,6 +31,14 @@ public class OrderForm {
         for (int i = 0; i < 5; i++) {
             items.add(new OrderItemForm());
         }
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
+    public void setIdempotencyKey(String idempotencyKey) {
+        this.idempotencyKey = idempotencyKey;
     }
 
     public Long getCustomerId() {

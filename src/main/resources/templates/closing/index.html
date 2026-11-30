@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>月次締め | 基幹システム</title>
+</head>
+<body>
+<section>
+    <div class="page-heading">
+        <h1>月次締め</h1>
+    </div>
+    <p th:if="${message}" class="alert-info" role="status" th:text="${message}"></p>
+    <p th:if="${error}" class="alert-error" role="alert" th:text="${error}"></p>
+
+    <form th:if="${canClose}" th:action="@{/closing/run}" method="post" class="search-panel">
+        <label>
+            <span>対象月</span>
+            <input type="month" name="month" th:value="${currentMonth}" placeholder="yyyy-MM" pattern="[0-9]{4}-[0-9]{2}" required>
+        </label>
+        <button type="submit" class="primary-button">締めを実行</button>
+    </form>
+    <h2 class="detail-heading">実行履歴</h2>
+    <div class="table-wrap panel-table">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">対象月</th>
+                <th scope="col">実行者</th>
+                <th scope="col">実行日時</th>
+                <th scope="col" class="numeric">対象件数</th>
+                <th scope="col" class="numeric">合計金額</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="closing : ${closings}">
+                <td th:text="${closing.targetMonth}"></td>
+                <td th:text="${closing.executedBy}"></td>
+                <td th:text="${#temporals.format(closing.executedAt, 'yyyy/MM/dd HH:mm:ss')}"></td>
+                <td class="numeric" th:text="${closing.targetCount}"></td>
+                <td class="numeric" th:text="${#numbers.formatDecimal(closing.totalAmount, 1, 'COMMA', 2, 'POINT').concat(' 円')}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(closings)}">
+                <td colspan="5" class="empty-cell">締めの実行履歴はありません</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+</body>
+</html>

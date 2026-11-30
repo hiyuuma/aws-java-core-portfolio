@@ -9,65 +9,71 @@
         <h1>受注登録</h1>
     </div>
 
+    <p th:if="${error}" class="alert-error" role="alert" th:text="${error}"></p>
     <form method="post" th:action="@{/orders}" th:object="${orderForm}" class="edit-form">
-        <section class="panel form-section">
-            <h2>受注情報</h2>
-            <div class="form-grid">
-                <label>
-                    <span>顧客 <em>必須</em></span>
-                    <select th:field="*{customerId}">
-                        <option value="">選択してください</option>
-                        <option th:each="customer : ${customers}" th:value="${customer.id}" th:text="${customer.name}">顧客</option>
-                    </select>
-                    <small class="field-error" th:if="${#fields.hasErrors('customerId')}" th:errors="*{customerId}">エラー</small>
-                </label>
-                <label>
-                    <span>受注日 <em>必須</em></span>
-                    <input type="date" th:field="*{orderDate}">
-                    <small class="field-error" th:if="${#fields.hasErrors('orderDate')}" th:errors="*{orderDate}">エラー</small>
-                </label>
-                <label>
-                    <span>納期</span>
-                    <input type="date" th:field="*{dueDate}">
-                    <small class="field-error" th:if="${#fields.hasErrors('dueDate')}" th:errors="*{dueDate}">エラー</small>
-                </label>
+        <input type="hidden" th:field="*{idempotencyKey}">
+        <p class="alert-error" role="alert" th:if="${#fields.hasErrors('idempotencyKey')}" th:errors="*{idempotencyKey}"></p>
+        <fieldset class="order-form-fields" th:disabled="${!canOperate}">
+            <div class="panel form-section">
+                <h2>受注情報</h2>
+                <div class="form-grid">
+                    <label>
+                        <span>顧客 <em>必須</em></span>
+                        <select th:field="*{customerId}">
+                            <option value="">選択してください</option>
+                            <option th:each="customer : ${customers}" th:value="${customer.id}" th:text="${customer.name}">顧客</option>
+                        </select>
+                        <small class="field-error" th:if="${#fields.hasErrors('customerId')}" th:errors="*{customerId}">エラー</small>
+                    </label>
+                    <label>
+                        <span>受注日 <em>必須</em></span>
+                        <input type="date" th:field="*{orderDate}">
+                        <small class="field-error" th:if="${#fields.hasErrors('orderDate')}" th:errors="*{orderDate}">エラー</small>
+                    </label>
+                    <label>
+                        <span>納期</span>
+                        <input type="date" th:field="*{dueDate}">
+                        <small class="field-error" th:if="${#fields.hasErrors('dueDate')}" th:errors="*{dueDate}">エラー</small>
+                    </label>
+                </div>
             </div>
-        </section>
 
-        <section class="panel form-section">
-            <h2>受注明細</h2>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                    <tr>
-                        <th>商品</th>
-                        <th class="numeric">数量</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="item, stat : *{items}">
-                        <td>
-                            <select th:field="*{items[__${stat.index}__].productId}">
-                                <option value="">選択してください</option>
-                                <option th:each="product : ${products}"
-                                        th:value="${product.id}"
-                                        th:text="${product.name + '（' + #numbers.formatDecimal(product.unitPrice, 1, 'COMMA', 2, 'POINT') + ' 円）'}">商品</option>
-                            </select>
-                            <small class="field-error" th:if="${#fields.hasErrors('items[' + stat.index + '].productId')}" th:errors="*{items[__${stat.index}__].productId}">エラー</small>
-                        </td>
-                        <td class="numeric-input">
-                            <input type="number" min="1" th:field="*{items[__${stat.index}__].quantity}">
-                            <small class="field-error" th:if="${#fields.hasErrors('items[' + stat.index + '].quantity')}" th:errors="*{items[__${stat.index}__].quantity}">エラー</small>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
+            <div class="panel form-section">
+                <h2>受注明細</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>商品</th>
+                            <th class="numeric">数量</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item, stat : *{items}">
+                            <td>
+                                <select th:field="*{items[__${stat.index}__].productId}">
+                                    <option value="">選択してください</option>
+                                    <option th:each="product : ${products}"
+                                            th:value="${product.id}"
+                                            th:text="${product.name + '（' + #numbers.formatDecimal(product.unitPrice, 1, 'COMMA', 2, 'POINT') + ' 円）'}">商品</option>
+                                </select>
+                                <small class="field-error" th:if="${#fields.hasErrors('items[' + stat.index + '].productId')}" th:errors="*{items[__${stat.index}__].productId}">エラー</small>
+                            </td>
+                            <td class="numeric-input">
+                                <input type="number" min="1" th:field="*{items[__${stat.index}__].quantity}">
+                                <small class="field-error" th:if="${#fields.hasErrors('items[' + stat.index + '].quantity')}" th:errors="*{items[__${stat.index}__].quantity}">エラー</small>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </section>
+
+        </fieldset>
 
         <div class="form-actions">
             <a th:href="@{/orders}" class="secondary-button">戻る</a>
-            <button type="submit" class="primary-button">登録</button>
+            <button th:if="${canOperate}" type="submit" class="primary-button">登録</button>
         </div>
     </form>
 </section>

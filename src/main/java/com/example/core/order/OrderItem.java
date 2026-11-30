@@ -1,6 +1,7 @@
 package com.example.core.order;
 
 import com.example.core.master.Product;
+import com.example.core.stock.Stock;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -31,6 +32,10 @@ public class OrderItem {
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "allocated_stock_id")
+    private Stock allocatedStock;
+
     @Column(nullable = false)
     private Integer quantity;
 
@@ -40,6 +45,14 @@ public class OrderItem {
     @Enumerated(EnumType.STRING)
     @Column(name = "allocation_status", nullable = false, length = 20)
     private AllocationStatus allocationStatus = AllocationStatus.UNALLOCATED;
+
+    public Stock getAllocatedStock() {
+        return allocatedStock;
+    }
+
+    public void setAllocatedStock(Stock allocatedStock) {
+        this.allocatedStock = allocatedStock;
+    }
 
     public BigDecimal getAmount() {
         if (quantity == null || unitPrice == null) {

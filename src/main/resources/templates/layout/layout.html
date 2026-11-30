@@ -13,13 +13,13 @@
         <nav class="sidebar-nav" aria-label="業務メニュー">
             <a th:href="@{/}">ダッシュボード</a>
             <a th:href="@{/orders}">受注管理</a>
-            <a href="#">在庫管理</a>
-            <a href="#">出荷管理</a>
-            <a href="#">請求管理</a>
-            <a href="#">月次締め</a>
+            <a th:href="@{/stocks}">在庫管理</a>
+            <a th:href="@{/orders}">出荷管理</a>
+            <a th:href="@{/invoices}">請求管理</a>
+            <a th:href="@{/closing}">月次締め</a>
             <a href="#">顧客マスタ</a>
             <a href="#">商品マスタ</a>
-            <a href="#">監査ログ</a>
+            <a th:href="@{/audit-logs}">監査ログ</a>
         </nav>
     </aside>
     <div class="main-area">

@@ -7,7 +7,7 @@
 <section>
     <div class="page-heading with-action">
         <h1>受注一覧</h1>
-        <a class="primary-button" th:href="@{/orders/new}">受注登録</a>
+        <a th:if="${canOperate}" class="primary-button" th:href="@{/orders/new}">受注登録</a>
     </div>
 
     <form method="get" th:action="@{/orders}" class="search-panel">
@@ -43,7 +43,7 @@
             </thead>
             <tbody>
             <tr th:each="order : ${page.content}">
-                <td th:text="${order.orderNumber}">SO-00000000-000</td>
+                <td><a th:href="@{/orders/{id}(id=${order.id})}" th:text="${order.orderNumber}">SO-00000000-000</a></td>
                 <td th:text="${order.customer.name}">顧客</td>
                 <td th:text="${#temporals.format(order.orderDate, 'yyyy/MM/dd')}">2025/11/30</td>
                 <td th:text="${order.dueDate == null ? '-' : #temporals.format(order.dueDate, 'yyyy/MM/dd')}">-</td>

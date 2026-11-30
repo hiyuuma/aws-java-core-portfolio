@@ -18,3 +18,5 @@ server:
 app:
   security:
     admin-password-hash: ${ADMIN_PASSWORD_HASH:$2a$10$q8Btz4xlouCKy.psGqmoYuc9/YtbzHC/p1D7PjW9G3WerGcbc04Pm}
+    staff-password-hash: ${STAFF_PASSWORD_HASH:$2a$10$q8Btz4xlouCKy.psGqmoYuc9/YtbzHC/p1D7PjW9G3WerGcbc04Pm}
+    viewer-password-hash: ${VIEWER_PASSWORD_HASH:$2a$10$q8Btz4xlouCKy.psGqmoYuc9/YtbzHC/p1D7PjW9G3WerGcbc04Pm}

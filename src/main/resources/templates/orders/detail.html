@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>受注詳細 | 基幹システム</title>
+</head>
+<body>
+<section>
+    <div class="page-heading">
+        <h1>受注詳細</h1>
+    </div>
+    <p th:if="${message}" class="alert-info" role="status" th:text="${message}"></p>
+    <p th:if="${error}" class="alert-error" role="alert" th:text="${error}"></p>
+
+    <div class="panel">
+        <dl class="order-facts">
+            <div><dt>受注番号</dt><dd th:text="${order.orderNumber}"></dd></div>
+            <div><dt>顧客</dt><dd th:text="${order.customer.name}"></dd></div>
+            <div><dt>受注日</dt><dd th:text="${#temporals.format(order.orderDate, 'yyyy/MM/dd')}"></dd></div>
+            <div><dt>納期</dt><dd th:text="${order.dueDate == null ? '-' : #temporals.format(order.dueDate, 'yyyy/MM/dd')}"></dd></div>
+            <div><dt>状態</dt><dd><span class="status-badge" th:classappend="|status-${order.status}|" th:text="${order.status.label}"></span></dd></div>
+            <div><dt>合計金額</dt><dd th:text="${#numbers.formatDecimal(order.totalAmount, 1, 'COMMA', 2, 'POINT').concat(' 円')}"></dd></div>
+        </dl>
+    </div>
+    <div class="order-actions" th:with="state=${order.status.name()}">
+        <a class="secondary-button" th:href="@{/orders}">受注一覧へ戻る</a>
+        <th:block th:if="${canOperate}">
+            <form th:if="${state == 'DRAFT'}" th:action="@{/orders/{id}/confirm(id=${order.id})}" method="post">
+                <button type="submit" class="primary-button">確定</button>
+            </form>
+            <form th:if="${state == 'ORDERED' or state == 'ALLOCATING'}" th:action="@{/orders/{id}/allocate(id=${order.id})}" method="post">
+                <button type="submit" class="primary-button">引当</button>
+            </form>
+            <form th:if="${state == 'ALLOCATED'}" th:action="@{/orders/{id}/ship(id=${order.id})}" method="post">
+                <button type="submit" class="primary-button">出荷</button>
+            </form>
+            <form th:if="${state == 'SHIPPED'}" th:action="@{/orders/{id}/invoice(id=${order.id})}" method="post">
+                <button type="submit" class="primary-button">請求</button>
+            </form>
+            <form th:if="${state == 'DRAFT' or state == 'ORDERED' or state == 'ALLOCATING' or state == 'ALLOCATED'}" th:action="@{/orders/{id}/cancel(id=${order.id})}" method="post">
+                <button type="submit" class="secondary-button">キャンセル</button>
+            </form>
+        </th:block>
+    </div>
+
+    <h2 class="detail-heading">受注明細</h2>
+    <div class="table-wrap panel-table">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">商品</th>
+                <th scope="col" class="numeric">数量</th>
+                <th scope="col" class="numeric">単価</th>
+                <th scope="col" class="numeric">金額</th>
+                <th scope="col">引当状態</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="item : ${order.items}">
+                <td th:text="${item.product.name}"></td>
+                <td class="numeric" th:text="${item.quantity}"></td>
+                <td class="numeric" th:text="${#numbers.formatDecimal(item.unitPrice, 1, 'COMMA', 2, 'POINT').concat(' 円')}"></td>
+                <td class="numeric" th:text="${#numbers.formatDecimal(item.amount, 1, 'COMMA', 2, 'POINT').concat(' 円')}"></td>
+                <td th:text="${item.allocationStatus.label}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(order.items)}">
+                <td colspan="5" class="empty-cell">受注明細はありません</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div th:if="${shipment != null}">
+        <h2 class="detail-heading">出荷情報</h2>
+        <div class="panel">
+            <dl class="order-facts">
+                <div><dt>出荷日</dt><dd th:text="${#temporals.format(shipment.shippedDate, 'yyyy/MM/dd')}"></dd></div>
+                <div><dt>状態</dt><dd th:text="${shipment.status == 'SHIPPED' ? '出荷済み' : shipment.status}"></dd></div>
+            </dl>
+        </div>
+    </div>
+
+    <div th:if="${invoice != null}">
+        <h2 class="detail-heading">請求情報</h2>
+        <div class="panel">
+            <dl class="order-facts">
+                <div><dt>請求番号</dt><dd th:text="${invoice.invoiceNumber}"></dd></div>
+                <div><dt>請求月</dt><dd th:text="${invoice.invoiceMonth}"></dd></div>
+                <div><dt>合計金額</dt><dd th:text="${#numbers.formatDecimal(invoice.totalAmount, 1, 'COMMA', 2, 'POINT').concat(' 円')}"></dd></div>
+                <div><dt>PDF 生成状態</dt><dd th:text="${invoice.pdfStatus == 'PENDING' ? '生成待ち' : invoice.pdfStatus}"></dd></div>
+            </dl>
+        </div>
+    </div>
+</section>
+</body>
+</html>
