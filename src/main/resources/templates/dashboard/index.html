@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>ダッシュボード | 基幹システム</title>
+</head>
+<body>
+<section>
+    <div class="page-heading">
+        <h1>ダッシュボード</h1>
+    </div>
+
+    <div class="kpi-grid">
+        <section class="kpi-card">
+            <h2>本日の受注</h2>
+            <p><span th:text="${todaysOrderCount}">0</span><small>件</small></p>
+        </section>
+        <section class="kpi-card">
+            <h2>引当待ち</h2>
+            <p><span th:text="${allocatingCount}">0</span><small>件</small></p>
+        </section>
+        <section class="kpi-card">
+            <h2>出荷予定</h2>
+            <p><span th:text="${allocatedCount}">0</span><small>件</small></p>
+        </section>
+        <section class="kpi-card">
+            <h2>未請求金額</h2>
+            <p><span th:text="${#numbers.formatDecimal(unbilledAmount, 1, 'COMMA', 2, 'POINT')}">0.00</span><small>円</small></p>
+        </section>
+    </div>
+
+    <div class="dashboard-columns">
+        <section class="panel">
+            <h2>在庫アラート</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>倉庫</th>
+                        <th>商品</th>
+                        <th class="numeric">現在庫</th>
+                        <th class="numeric">安全在庫</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="stock : ${stockAlerts}">
+                        <td th:text="${stock.warehouseCode}">TOKYO</td>
+                        <td th:text="${stock.product.name}">商品</td>
+                        <td class="numeric" th:text="${stock.quantity}">0</td>
+                        <td class="numeric" th:text="${stock.safetyStock}">0</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(stockAlerts)}">
+                        <td colspan="4" class="empty-cell">安全在庫を下回った在庫はありません</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>最近の受注</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>受注番号</th>
+                        <th>顧客</th>
+                        <th>受注日</th>
+                        <th>状態</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="order : ${recentOrders}">
+                        <td th:text="${order.orderNumber}">SO-00000000-000</td>
+                        <td th:text="${order.customer.name}">顧客</td>
+                        <td th:text="${#temporals.format(order.orderDate, 'yyyy/MM/dd')}">2025/11/30</td>
+                        <td><span class="status-badge" th:classappend="'status-' + ${order.status}" th:text="${order.status.label}">受注済み</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</section>
+</body>
+</html>

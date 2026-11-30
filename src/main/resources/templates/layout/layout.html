@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, content)" lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:replace="${title}">基幹システム</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">受発注・在庫・請求</div>
+        <nav class="sidebar-nav" aria-label="業務メニュー">
+            <a th:href="@{/}" th:classappend="${#servletContext.requestURI == '/'} ? 'active'">ダッシュボード</a>
+            <a th:href="@{/orders}" th:classappend="${#strings.startsWith(#servletContext.requestURI, '/orders')} ? 'active'">受注管理</a>
+            <a href="#">在庫管理</a>
+            <a href="#">出荷管理</a>
+            <a href="#">請求管理</a>
+            <a href="#">月次締め</a>
+            <a href="#">顧客マスタ</a>
+            <a href="#">商品マスタ</a>
+            <a href="#">監査ログ</a>
+        </nav>
+    </aside>
+    <div class="main-area">
+        <header class="header">
+            <button type="button" class="menu-toggle" onclick="document.body.classList.toggle('sidebar-collapsed')">メニュー</button>
+            <div class="header-title">基幹システム</div>
+            <form th:action="@{/logout}" method="post" class="logout-form">
+                <button type="submit" class="link-button">ログアウト</button>
+            </form>
+        </header>
+        <main class="content">
+            <div th:replace="${content}"></div>
+        </main>
+    </div>
+</div>
+</body>
+<nav th:fragment="pagination(page, from, to, status)" class="pagination" aria-label="ページネーション">
+    <span th:text="'全 ' + ${page.totalElements} + ' 件'">全 0 件</span>
+    <a th:if="${page.hasPrevious()}"
+       th:href="@{/orders(page=${page.number - 1}, size=${page.size}, from=${from}, to=${to}, status=${status})}">前へ</a>
+    <span th:text="${page.number + 1} + ' / ' + ${page.totalPages}">1 / 1</span>
+    <a th:if="${page.hasNext()}"
+       th:href="@{/orders(page=${page.number + 1}, size=${page.size}, from=${from}, to=${to}, status=${status})}">次へ</a>
+</nav>
+</html>
