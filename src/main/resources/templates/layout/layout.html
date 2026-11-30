@@ -11,8 +11,8 @@
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">受発注・在庫・請求</div>
         <nav class="sidebar-nav" aria-label="業務メニュー">
-            <a th:href="@{/}" th:classappend="${#servletContext.requestURI == '/'} ? 'active'">ダッシュボード</a>
-            <a th:href="@{/orders}" th:classappend="${#strings.startsWith(#servletContext.requestURI, '/orders')} ? 'active'">受注管理</a>
+            <a th:href="@{/}"">ダッシュボード</a>
+            <a th:href="@{/orders}"">受注管理</a>
             <a href="#">在庫管理</a>
             <a href="#">出荷管理</a>
             <a href="#">請求管理</a>
