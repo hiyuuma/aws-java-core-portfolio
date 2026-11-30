@@ -4,48 +4,64 @@ import java.util.List;
 import java.util.Map;
 
 import software.amazon.awscdk.CfnOutput;
+import software.amazon.awscdk.CfnOutputProps;
 import software.amazon.awscdk.Duration;
 import software.amazon.awscdk.RemovalPolicy;
 import software.amazon.awscdk.Stack;
 import software.amazon.awscdk.StackProps;
 import software.amazon.awscdk.Tags;
+import software.amazon.awscdk.services.cognito.PasswordPolicy;
+import software.amazon.awscdk.services.cognito.SignInAliases;
 import software.amazon.awscdk.services.cognito.UserPool;
 import software.amazon.awscdk.services.cognito.UserPoolGroup;
-import software.amazon.awscdk.services.ec2.GatewayVpcEndpointOptions;
+import software.amazon.awscdk.services.cognito.UserPoolGroupProps;
+import software.amazon.awscdk.services.cognito.UserPoolProps;
 import software.amazon.awscdk.services.ec2.GatewayVpcEndpointAwsService;
-import software.amazon.awscdk.services.ec2.InstanceType;
-import software.amazon.awscdk.services.ec2.InterfaceVpcEndpointOptions;
+import software.amazon.awscdk.services.ec2.GatewayVpcEndpointOptions;
 import software.amazon.awscdk.services.ec2.InterfaceVpcEndpointAwsService;
+import software.amazon.awscdk.services.ec2.InterfaceVpcEndpointOptions;
 import software.amazon.awscdk.services.ec2.SubnetConfiguration;
+import software.amazon.awscdk.services.ec2.SubnetSelection;
 import software.amazon.awscdk.services.ec2.SubnetType;
 import software.amazon.awscdk.services.ec2.Vpc;
+import software.amazon.awscdk.services.ec2.VpcProps;
 import software.amazon.awscdk.services.ecr.Repository;
-import software.amazon.awscdk.services.ecs.AwsLogDriver;
+import software.amazon.awscdk.services.ecr.RepositoryProps;
+import software.amazon.awscdk.services.ecs.AwsLogDriverProps;
 import software.amazon.awscdk.services.ecs.Cluster;
+import software.amazon.awscdk.services.ecs.ClusterProps;
 import software.amazon.awscdk.services.ecs.ContainerDefinitionOptions;
 import software.amazon.awscdk.services.ecs.ContainerImage;
 import software.amazon.awscdk.services.ecs.FargateService;
+import software.amazon.awscdk.services.ecs.FargateServiceProps;
 import software.amazon.awscdk.services.ecs.FargateTaskDefinition;
+import software.amazon.awscdk.services.ecs.FargateTaskDefinitionProps;
 import software.amazon.awscdk.services.ecs.LogDriver;
 import software.amazon.awscdk.services.ecs.PortMapping;
 import software.amazon.awscdk.services.ecs.Secret;
 import software.amazon.awscdk.services.elasticloadbalancingv2.AddApplicationTargetsProps;
+import software.amazon.awscdk.services.elasticloadbalancingv2.ApplicationListenerProps;
 import software.amazon.awscdk.services.elasticloadbalancingv2.ApplicationLoadBalancer;
+import software.amazon.awscdk.services.elasticloadbalancingv2.ApplicationLoadBalancerProps;
 import software.amazon.awscdk.services.elasticloadbalancingv2.ApplicationProtocol;
 import software.amazon.awscdk.services.elasticloadbalancingv2.HealthCheck;
 import software.amazon.awscdk.services.logs.LogGroup;
+import software.amazon.awscdk.services.logs.LogGroupProps;
 import software.amazon.awscdk.services.logs.RetentionDays;
 import software.amazon.awscdk.services.rds.AuroraPostgresClusterEngineProps;
 import software.amazon.awscdk.services.rds.AuroraPostgresEngineVersion;
+import software.amazon.awscdk.services.rds.BackupProps;
 import software.amazon.awscdk.services.rds.ClusterInstance;
 import software.amazon.awscdk.services.rds.DatabaseCluster;
 import software.amazon.awscdk.services.rds.DatabaseClusterEngine;
-import software.amazon.awscdk.services.rds.ServerlessV2ScalingConfiguration;
+import software.amazon.awscdk.services.rds.DatabaseClusterProps;
 import software.amazon.awscdk.services.s3.BlockPublicAccess;
 import software.amazon.awscdk.services.s3.Bucket;
 import software.amazon.awscdk.services.s3.BucketEncryption;
+import software.amazon.awscdk.services.s3.BucketProps;
 import software.amazon.awscdk.services.sqs.DeadLetterQueue;
 import software.amazon.awscdk.services.sqs.Queue;
+import software.amazon.awscdk.services.sqs.QueueProps;
 import software.constructs.Construct;
 
 /**
@@ -74,7 +90,7 @@ public class InfraStack extends Stack {
         Tags.of(this).add("ManagedBy", "aws-cdk");
 
         // ---- ネットワーク -------------------------------------------------
-        Vpc vpc = Vpc.builder(this, "Vpc")
+        Vpc vpc = new Vpc(this, "Vpc", VpcProps.builder()
                 .maxAzs(2)
                 .natGateways(0)
                 .subnetConfiguration(List.of(
@@ -84,7 +100,7 @@ public class InfraStack extends Stack {
                                 .name("App").subnetType(SubnetType.PRIVATE_ISOLATED).cidrMask(24).build(),
                         SubnetConfiguration.builder()
                                 .name("Db").subnetType(SubnetType.PRIVATE_ISOLATED).cidrMask(24).build()))
-                .build();
+                .build());
 
         // NAT を置かない代わりに、Isolated サブネットから AWS サービスへ
         // 到達するための VPC エンドポイントを用意する。
@@ -102,72 +118,73 @@ public class InfraStack extends Stack {
 
         // ---- DB: Aurora PostgreSQL Serverless v2 --------------------------
         // 認証情報は CDK が Secrets Manager シークレットを自動生成して保持する。
-        DatabaseCluster cluster = DatabaseCluster.builder(this, "AuroraCluster")
-                .engine(DatabaseClusterEngine.auroraPostgres(AuroraPostgresClusterEngineProps.builder()
-                        .version(AuroraPostgresEngineVersion.VER_16_4).build()))
-                .writer(ClusterInstance.serverlessV2("Writer"))
-                .serverlessV2ScalingConfiguration(ServerlessV2ScalingConfiguration.builder()
-                        .minCapacity(0.5)
-                        .maxCapacity(2.0)
-                        .build())
-                .defaultDatabaseName("coredb")
-                .vpc(vpc)
-                .vpcSubnets(software.amazon.awscdk.services.ec2.SubnetSelection.builder()
-                        .subnetGroupName("Db").build())
-                .storageEncrypted(true)
-                .backup(software.amazon.awscdk.services.rds.BackupProps.builder()
-                        .retention(Duration.days(1)).build())
-                .deletionProtection(false)
-                .removalPolicy(RemovalPolicy.DESTROY)
-                .build();
+        DatabaseCluster cluster = new DatabaseCluster(this, "AuroraCluster",
+                DatabaseClusterProps.builder()
+                        .engine(DatabaseClusterEngine.auroraPostgres(
+                                AuroraPostgresClusterEngineProps.builder()
+                                        .version(AuroraPostgresEngineVersion.VER_16_4).build()))
+                        .writer(ClusterInstance.serverlessV2("Writer"))
+                        .serverlessV2MinCapacity(0.5)
+                        .serverlessV2MaxCapacity(2.0)
+                        .defaultDatabaseName("coredb")
+                        .vpc(vpc)
+                        .vpcSubnets(SubnetSelection.builder().subnetGroupName("Db").build())
+                        .storageEncrypted(true)
+                        .backup(BackupProps.builder().retention(Duration.days(1)).build())
+                        .deletionProtection(false)
+                        .removalPolicy(RemovalPolicy.DESTROY)
+                        .build());
 
         // ---- コンテナイメージ置き場 ---------------------------------------
-        Repository repository = Repository.builder(this, "AppRepository")
+        Repository repository = new Repository(this, "AppRepository", RepositoryProps.builder()
                 .repositoryName("aws-java-core-portfolio")
                 .imageScanOnPush(true)
                 .removalPolicy(RemovalPolicy.DESTROY)
                 .emptyOnDelete(true)
-                .build();
+                .build());
 
         // ---- 実行基盤: ECS Fargate ----------------------------------------
-        Cluster ecsCluster = Cluster.builder(this, "EcsCluster").vpc(vpc).build();
+        Cluster ecsCluster = new Cluster(this, "EcsCluster", ClusterProps.builder()
+                .vpc(vpc)
+                .build());
 
-        LogGroup logGroup = LogGroup.builder(this, "AppLogGroup")
+        LogGroup logGroup = new LogGroup(this, "AppLogGroup", LogGroupProps.builder()
                 .retention(RetentionDays.ONE_WEEK)
                 .removalPolicy(RemovalPolicy.DESTROY)
-                .build();
+                .build());
 
-        FargateTaskDefinition taskDefinition = FargateTaskDefinition.builder(this, "AppTaskDef")
-                .cpu(512)
-                .memoryLimitMiB(1024)
-                .build();
+        FargateTaskDefinition taskDefinition = new FargateTaskDefinition(this, "AppTaskDef",
+                FargateTaskDefinitionProps.builder()
+                        .cpu(512)
+                        .memoryLimitMiB(1024)
+                        .build());
 
         String jdbcUrl = "jdbc:postgresql://" + cluster.getClusterEndpoint().getHostname()
                 + ":" + cluster.getClusterEndpoint().getPort() + "/coredb";
 
-        Bucket invoiceBucket = Bucket.builder(this, "InvoiceBucket")
+        Bucket invoiceBucket = new Bucket(this, "InvoiceBucket", BucketProps.builder()
                 .encryption(BucketEncryption.S3_MANAGED)
                 .blockPublicAccess(BlockPublicAccess.BLOCK_ALL)
                 .enforceSsl(true)
                 .removalPolicy(RemovalPolicy.DESTROY)
                 .autoDeleteObjects(true)
-                .build();
+                .build());
 
-        Queue pdfDlq = Queue.builder(this, "PdfDlq")
+        Queue pdfDlq = new Queue(this, "PdfDlq", QueueProps.builder()
                 .retentionPeriod(Duration.days(14))
                 .removalPolicy(RemovalPolicy.DESTROY)
-                .build();
-        Queue pdfQueue = Queue.builder(this, "PdfQueue")
+                .build());
+        Queue pdfQueue = new Queue(this, "PdfQueue", QueueProps.builder()
                 .retentionPeriod(Duration.days(4))
                 .deadLetterQueue(DeadLetterQueue.builder()
                         .queue(pdfDlq).maxReceiveCount(3).build())
                 .removalPolicy(RemovalPolicy.DESTROY)
-                .build();
+                .build());
 
         taskDefinition.addContainer("AppContainer", ContainerDefinitionOptions.builder()
                 .image(ContainerImage.fromEcrRepository(repository, "latest"))
                 .portMappings(List.of(PortMapping.builder().containerPort(8080).build()))
-                .logging(LogDriver.awsLogs(AwsLogDriver.builder()
+                .logging(LogDriver.awsLogs(AwsLogDriverProps.builder()
                         .logGroup(logGroup).streamPrefix("app").build()))
                 // アプリの application.yml が期待する環境変数名に合わせる
                 // （DB_URL / DB_USERNAME / DB_PASSWORD / SERVER_PORT）。
@@ -187,27 +204,28 @@ public class InfraStack extends Stack {
         invoiceBucket.grantReadWrite(taskDefinition.getTaskRole());
         pdfQueue.grantSendMessages(taskDefinition.getTaskRole());
 
-        FargateService service = FargateService.builder(this, "AppService")
-                .cluster(ecsCluster)
-                .taskDefinition(taskDefinition)
-                .desiredCount(1)
-                .assignPublicIp(false)
-                .vpcSubnets(software.amazon.awscdk.services.ec2.SubnetSelection.builder()
-                        .subnetGroupName("App").build())
-                .minHealthyPercent(100)
-                .maxHealthyPercent(200)
-                .build();
+        FargateService service = new FargateService(this, "AppService",
+                FargateServiceProps.builder()
+                        .cluster(ecsCluster)
+                        .taskDefinition(taskDefinition)
+                        .desiredCount(1)
+                        .assignPublicIp(false)
+                        .vpcSubnets(SubnetSelection.builder().subnetGroupName("App").build())
+                        .minHealthyPercent(100)
+                        .maxHealthyPercent(200)
+                        .build());
 
         // ---- 入口: ALB ------------------------------------------------------
-        ApplicationLoadBalancer alb = ApplicationLoadBalancer.builder(this, "Alb")
-                .vpc(vpc)
-                .internetFacing(true)
-                .vpcSubnets(software.amazon.awscdk.services.ec2.SubnetSelection.builder()
-                        .subnetType(SubnetType.PUBLIC).build())
-                .build();
+        ApplicationLoadBalancer alb = new ApplicationLoadBalancer(this, "Alb",
+                ApplicationLoadBalancerProps.builder()
+                        .vpc(vpc)
+                        .internetFacing(true)
+                        .vpcSubnets(SubnetSelection.builder()
+                                .subnetType(SubnetType.PUBLIC).build())
+                        .build());
 
-        alb.addListener("HttpListener", software.amazon.awscdk.services.elasticloadbalancingv2
-                        .ApplicationListenerProps.builder()
+        alb.addListener("HttpListener", ApplicationListenerProps.builder()
+                        .loadBalancer(alb)
                         .port(80)
                         .protocol(ApplicationProtocol.HTTP)
                         .build())
@@ -231,34 +249,33 @@ public class InfraStack extends Stack {
         // DESIGN.md 3.4 の役割（管理者/担当者/閲覧）をグループに対応させる。
         // アプリ側の OIDC 連携コードは今回の範囲外のため、プールとグループの
         // 用意までを本スタックで行い、連携は後フェーズとする（手順書に明記）。
-        UserPool userPool = UserPool.builder(this, "UserPool")
+        UserPool userPool = new UserPool(this, "UserPool", UserPoolProps.builder()
                 .selfSignUpEnabled(false)
-                .signInAliases(software.amazon.awscdk.services.cognito.SignInAliases.builder()
-                        .username(true).build())
-                .passwordPolicy(software.amazon.awscdk.services.cognito.PasswordPolicy.builder()
+                .signInAliases(SignInAliases.builder().username(true).build())
+                .passwordPolicy(PasswordPolicy.builder()
                         .minLength(12).requireLowercase(true).requireUppercase(true)
                         .requireDigits(true).requireSymbols(true).build())
                 .removalPolicy(RemovalPolicy.DESTROY)
-                .build();
-        UserPoolGroup.builder(this, "AdminGroup")
-                .userPool(userPool).groupName("admin").build();
-        UserPoolGroup.builder(this, "StaffGroup")
-                .userPool(userPool).groupName("staff").build();
-        UserPoolGroup.builder(this, "ViewerGroup")
-                .userPool(userPool).groupName("viewer").build();
+                .build());
+        new UserPoolGroup(this, "AdminGroup", UserPoolGroupProps.builder()
+                .userPool(userPool).groupName("admin").build());
+        new UserPoolGroup(this, "StaffGroup", UserPoolGroupProps.builder()
+                .userPool(userPool).groupName("staff").build());
+        new UserPoolGroup(this, "ViewerGroup", UserPoolGroupProps.builder()
+                .userPool(userPool).groupName("viewer").build());
 
         // ---- 出力 ------------------------------------------------------------
-        CfnOutput.Builder.create(this, "AlbDnsName")
-                .value(alb.getLoadBalancerDnsName()).build();
-        CfnOutput.Builder.create(this, "EcrRepositoryUri")
-                .value(repository.getRepositoryUri()).build();
-        CfnOutput.Builder.create(this, "AuroraEndpoint")
-                .value(cluster.getClusterEndpoint().getHostname()).build();
-        CfnOutput.Builder.create(this, "UserPoolId")
-                .value(userPool.getUserPoolId()).build();
-        CfnOutput.Builder.create(this, "InvoiceBucketName")
-                .value(invoiceBucket.getBucketName()).build();
-        CfnOutput.Builder.create(this, "PdfQueueUrl")
-                .value(pdfQueue.getQueueUrl()).build();
+        new CfnOutput(this, "AlbDnsName", CfnOutputProps.builder()
+                .value(alb.getLoadBalancerDnsName()).build());
+        new CfnOutput(this, "EcrRepositoryUri", CfnOutputProps.builder()
+                .value(repository.getRepositoryUri()).build());
+        new CfnOutput(this, "AuroraEndpoint", CfnOutputProps.builder()
+                .value(cluster.getClusterEndpoint().getHostname()).build());
+        new CfnOutput(this, "UserPoolId", CfnOutputProps.builder()
+                .value(userPool.getUserPoolId()).build());
+        new CfnOutput(this, "InvoiceBucketName", CfnOutputProps.builder()
+                .value(invoiceBucket.getBucketName()).build());
+        new CfnOutput(this, "PdfQueueUrl", CfnOutputProps.builder()
+                .value(pdfQueue.getQueueUrl()).build());
     }
 }
