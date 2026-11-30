@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: core-portfolio
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/coredb}
+    username: ${DB_USERNAME:coreuser}
+    password: ${DB_PASSWORD:corepass}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  security:
+    admin-password-hash: ${ADMIN_PASSWORD_HASH:$2a$10$7EqJtq98hPqEX7fNZaFWoOHiqDVRdy0g5slxB4E5uJt.TKNSMy3Zu}
