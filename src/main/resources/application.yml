@@ -17,4 +17,4 @@ server:
 
 app:
   security:
-    admin-password-hash: ${ADMIN_PASSWORD_HASH:$2a$10$7EqJtq98hPqEX7fNZaFWoOHiqDVRdy0g5slxB4E5uJt.TKNSMy3Zu}
+    admin-password-hash: ${ADMIN_PASSWORD_HASH:$2a$10$q8Btz4xlouCKy.psGqmoYuc9/YtbzHC/p1D7PjW9G3WerGcbc04Pm}
