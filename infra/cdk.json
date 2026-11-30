@@ -1,0 +1,1 @@
+{"app":"mvn -o -q -f pom.xml compile exec:java","context":{"@aws-cdk/aws-lambda:recognizeLayerVersion":true,"@aws-cdk/core:checkSecretUsage":true,"@aws-cdk/core:target-partitions":["aws","aws-cn"]}}
