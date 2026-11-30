@@ -73,7 +73,7 @@
                         <td th:text="${order.orderNumber}">SO-00000000-000</td>
                         <td th:text="${order.customer.name}">顧客</td>
                         <td th:text="${#temporals.format(order.orderDate, 'yyyy/MM/dd')}">2025/11/30</td>
-                        <td><span class="status-badge" th:classappend="'status-' + ${order.status}" th:text="${order.status.label}">受注済み</span></td>
+                        <td><span class="status-badge" th:classappend="|status-${order.status}|" th:text="${order.status.label}">受注済み</span></td>
                     </tr>
                     </tbody>
                 </table>

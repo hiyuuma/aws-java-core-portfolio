@@ -51,7 +51,7 @@
                                 <option value="">選択してください</option>
                                 <option th:each="product : ${products}"
                                         th:value="${product.id}"
-                                        th:text="${product.name} + '（' + ${#numbers.formatDecimal(product.unitPrice, 1, 'COMMA', 2, 'POINT')} + ' 円）'">商品</option>
+                                        th:text="${product.name + '（' + #numbers.formatDecimal(product.unitPrice, 1, 'COMMA', 2, 'POINT') + ' 円）'}">商品</option>
                             </select>
                             <small class="field-error" th:if="${#fields.hasErrors('items[' + stat.index + '].productId')}" th:errors="*{items[__${stat.index}__].productId}">エラー</small>
                         </td>

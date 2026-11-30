@@ -47,8 +47,8 @@
                 <td th:text="${order.customer.name}">顧客</td>
                 <td th:text="${#temporals.format(order.orderDate, 'yyyy/MM/dd')}">2025/11/30</td>
                 <td th:text="${order.dueDate == null ? '-' : #temporals.format(order.dueDate, 'yyyy/MM/dd')}">-</td>
-                <td><span class="status-badge" th:classappend="'status-' + ${order.status}" th:text="${order.status.label}">受注済み</span></td>
-                <td class="numeric" th:text="${#numbers.formatDecimal(order.totalAmount, 1, 'COMMA', 2, 'POINT')} + ' 円'">0.00 円</td>
+                <td><span class="status-badge" th:classappend="|status-${order.status}|" th:text="${order.status.label}">受注済み</span></td>
+                <td class="numeric" th:text="${#numbers.formatDecimal(order.totalAmount, 1, 'COMMA', 2, 'POINT').concat(' 円')}">0.00 円</td>
             </tr>
             <tr th:if="${#lists.isEmpty(page.content)}">
                 <td colspan="6" class="empty-cell">条件に合う受注はありません</td>

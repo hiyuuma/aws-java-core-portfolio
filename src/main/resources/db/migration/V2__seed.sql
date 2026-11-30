@@ -18,7 +18,7 @@ insert into stocks (product_id, warehouse_code, quantity, allocated_quantity, sa
 (5, 'OSAKA', 8, 2, 10);
 
 insert into orders (order_number, customer_id, order_date, due_date, status, total_amount) values
-('SO-20251128-001', 1, date '2025-11-28', date '2025-12-02', 'SHIPPED', 14260.00),
+('SO-20251128-001', 1, date '2025-11-28', date '2025-12-02', 'SHIPPED', 14500.00),
 ('SO-20251129-001', 2, date '2025-11-29', date '2025-12-03', 'ALLOCATED', 4740.00),
 ('SO-20251130-001', 3, date '2025-11-30', date '2025-12-05', 'ALLOCATING', 9600.00);
 

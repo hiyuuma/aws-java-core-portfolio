@@ -11,8 +11,8 @@
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">受発注・在庫・請求</div>
         <nav class="sidebar-nav" aria-label="業務メニュー">
-            <a th:href="@{/}"">ダッシュボード</a>
-            <a th:href="@{/orders}"">受注管理</a>
+            <a th:href="@{/}">ダッシュボード</a>
+            <a th:href="@{/orders}">受注管理</a>
             <a href="#">在庫管理</a>
             <a href="#">出荷管理</a>
             <a href="#">請求管理</a>
@@ -37,10 +37,10 @@
 </div>
 </body>
 <nav th:fragment="pagination(page, from, to, status)" class="pagination" aria-label="ページネーション">
-    <span th:text="'全 ' + ${page.totalElements} + ' 件'">全 0 件</span>
+    <span th:text="|全 ${page.totalElements} 件|">全 0 件</span>
     <a th:if="${page.hasPrevious()}"
        th:href="@{/orders(page=${page.number - 1}, size=${page.size}, from=${from}, to=${to}, status=${status})}">前へ</a>
-    <span th:text="${page.number + 1} + ' / ' + ${page.totalPages}">1 / 1</span>
+    <span th:text="|${page.number + 1} / ${page.totalPages}|">1 / 1</span>
     <a th:if="${page.hasNext()}"
        th:href="@{/orders(page=${page.number + 1}, size=${page.size}, from=${from}, to=${to}, status=${status})}">次へ</a>
 </nav>
