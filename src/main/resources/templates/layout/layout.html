@@ -36,6 +36,7 @@
     </div>
 </div>
 </body>
+</html>
 <nav th:fragment="pagination(page, from, to, status)" class="pagination" aria-label="ページネーション">
     <span th:text="|全 ${page.totalElements} 件|">全 0 件</span>
     <a th:if="${page.hasPrevious()}"
@@ -44,4 +45,3 @@
     <a th:if="${page.hasNext()}"
        th:href="@{/orders(page=${page.number + 1}, size=${page.size}, from=${from}, to=${to}, status=${status})}">次へ</a>
 </nav>
-</html>
